@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AXIOM — The Grooming Atelier</title>
+
+  <!-- GSAP + ScrollTrigger -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,600&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS (must load BEFORE tailwind.config block below) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian:  '#0D0D0D',
+            charcoal:  '#1A1A1A',
+            carbon:    '#242424',
+            bronze:    '#C9A96E',
+            bronzeLight: '#E2C99A',
+            bronzeDark:  '#8B6B3D',
+            ashgrey:   '#4A4A4A',
+            parchment: '#F5EFE6',
+          },
+          fontFamily: {
+            serif:  ['Cormorant Garamond', 'Georgia', 'serif'],
+            sans:   ['Montserrat', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ── Root & Reset ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      background-color: #0D0D0D;
+      color: #F5EFE6;
+      font-family: 'Montserrat', sans-serif;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ── Custom Cursor ───────────────────────────────── */
+    #cursor-dot {
+      width: 8px; height: 8px;
+      background: #C9A96E;
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease;
+    }
+    #cursor-ring {
+      width: 36px; height: 36px;
+      border: 1px solid rgba(201,169,110,0.5);
+      border-radius: 50%;
+      position: fixed; top: 0; left: 0;
+      pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
+    }
+    body:has(a:hover, button:hover) #cursor-ring,
+    .cursor-expand #cursor-ring {
+      width: 64px; height: 64px;
+      border-color: rgba(201,169,110,0.9);
+    }
+
+    /* ── Scrollbar ───────────────────────────────────── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: #0D0D0D; }
+    ::-webkit-scrollbar-thumb { background: #C9A96E; border-radius: 2px; }
+
+    /* ── Selection ───────────────────────────────────── */
+    ::selection { background: rgba(201,169,110,0.25); color: #E2C99A; }
+
+    /* ── Noise overlay ───────────────────────────────── */
+    .noise::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 1;
+    }
+
+    /* ── Gold rule ───────────────────────────────────── */
+    .gold-rule {
+      display: block; width: 48px; height: 1px;
+      background: linear-gradient(90deg, transparent, #C9A96E, transparent);
+      margin: 0 auto;
+    }
+
+    /* ── Reveal lines (hero) ─────────────────────────── */
+    .line-mask { overflow: hidden; }
+    .line-inner { display: block; transform: translateY(110%); }
+
+    /* ── Nav ─────────────────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 500;
+      padding: 28px 48px;
+      display: flex; align-items: center; justify-content: space-between;
+      transition: background 0.5s ease, padding 0.4s ease, backdrop-filter 0.5s ease;
+    }
+    nav.scrolled {
+      background: rgba(13,13,13,0.85);
+      backdrop-filter: blur(14px);
+      padding: 18px 48px;
+      border-bottom: 1px solid rgba(201,169,110,0.12);
+    }
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem; font-weight: 600;
+      letter-spacing: 0.25em;
+      color: #C9A96E;
+      text-transform: uppercase;
+    }
+    .nav-links a {
+      font-size: 0.7rem; letter-spacing: 0.18em; text-transform: uppercase;
+      color: rgba(245,239,230,0.65);
+      text-decoration: none; margin-left: 40px;
+      transition: color 0.3s ease;
+      position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: -4px; left: 0; right: 0;
+      height: 1px; background: #C9A96E;
+      transform: scaleX(0); transform-origin: right;
+      transition: transform 0.35s ease;
+    }
+    .nav-links a:hover { color: #C9A96E; }
+    .nav-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+
+    /* ── Hero ────────────────────────────────────────── */
+    #hero {
+      position: relative; height: 100vh; min-height: 700px;
+      display: flex; align-items: flex-end;
+      overflow: hidden;
+    }
+    #hero-bg {
+      position: absolute; inset: 0;
+      background-image: url('https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1800&q=85');
+      background-size: cover; background-position: center 30%;
+      transform: scale(1.12);
+    }
+    #hero-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(
+        to top,
+        rgba(13,13,13,0.97) 0%,
+        rgba(13,13,13,0.6) 45%,
+        rgba(13,13,13,0.25) 100%
+      );
+    }
+    .hero-content { position: relative; z-index: 2; padding: 0 48px 80px; }
+    .hero-eyebrow {
+      font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase;
+      color: #C9A96E; margin-bottom: 24px;
+    }
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(4rem, 9vw, 8.5rem);
+      font-weight: 300; line-height: 0.95;
+      color: #F5EFE6;
+    }
+    .hero-title em { font-style: italic; color: #C9A96E; }
+    .hero-sub {
+      font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+      color: rgba(245,239,230,0.5); margin-top: 28px;
+      max-width: 380px; line-height: 2;
+    }
+
+    /* ── Magnetic Button ─────────────────────────────── */
+    .btn-magnetic {
+      position: relative; display: inline-flex;
+      align-items: center; gap: 14px;
+      padding: 18px 44px;
+      background: transparent;
+      border: 1px solid #C9A96E;
+      color: #C9A96E;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.65rem; letter-spacing: 0.3em; text-transform: uppercase;
+      text-decoration: none; cursor: none;
+      overflow: hidden;
+      transition: color 0.4s ease;
+    }
+    .btn-magnetic::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: #C9A96E;
+      transform: translateY(101%);
+      transition: transform 0.45s cubic-bezier(0.16,1,0.3,1);
+    }
+    .btn-magnetic:hover::before { transform: translateY(0); }
+    .btn-magnetic:hover { color: #0D0D0D; }
+    .btn-magnetic span { position: relative; z-index: 1; }
+    .btn-arrow { position: relative; z-index: 1; transition: transform 0.3s ease; }
+    .btn-magnetic:hover .btn-arrow { transform: translateX(5px); }
+
+    .btn-ghost {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 32px;
+      border: 1px solid rgba(201,169,110,0.35);
+      color: rgba(245,239,230,0.65);
+      font-size: 0.62rem; letter-spacing: 0.25em; text-transform: uppercase;
+      text-decoration: none; cursor: none;
+      transition: border-color 0.3s, color 0.3s;
+    }
+    .btn-ghost:hover { border-color: #C9A96E; color: #C9A96E; }
+
+    /* ── Section labels ──────────────────────────────── */
+    .section-label {
+      font-size: 0.6rem; letter-spacing: 0.4em; text-transform: uppercase;
+      color: #C9A96E; display: flex; align-items: center; gap: 16px;
+    }
+    .section-label::before {
+      content: ''; display: block; width: 32px; height: 1px; background: #C9A96E;
+    }
+    .section-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.8rem, 5vw, 5rem);
+      font-weight: 300; line-height: 1.05;
+    }
+    .section-heading em { font-style: italic; color: #C9A96E; }
+
+    /* ── Divider ─────────────────────────────────────── */
+    .ornamental-divider {
+      display: flex; align-items: center; gap: 20px;
+      color: rgba(201,169,110,0.4); font-size: 0.75rem;
+    }
+    .ornamental-divider::before,
+    .ornamental-divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(201,169,110,0.3));
+    }
+    .ornamental-divider::after {
+      background: linear-gradient(90deg, rgba(201,169,110,0.3), transparent);
+    }
+
+    /* ── Experience ──────────────────────────────────── */
+    .experience-card {
+      background: #1A1A1A;
+      border: 1px solid rgba(201,169,110,0.1);
+      padding: 48px 40px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.4s ease, transform 0.4s ease;
+    }
+    .experience-card::before {
+      content: ''; position: absolute; bottom: 0; left: 0;
+      width: 100%; height: 2px;
+      background: linear-gradient(90deg, transparent, #C9A96E, transparent);
+      transform: scaleX(0);
+      transition: transform 0.5s ease;
+    }
+    .experience-card:hover { border-color: rgba(201,169,110,0.3); transform: translateY(-4px); }
+    .experience-card:hover::before { transform: scaleX(1); }
+    .exp-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 5rem; font-weight: 300;
+      color: rgba(201,169,110,0.1);
+      line-height: 1; margin-bottom: -16px;
+    }
+    .exp-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem; font-weight: 400;
+      color: #E2C99A; margin-bottom: 16px;
+    }
+    .exp-desc {
+      font-size: 0.78rem; line-height: 1.85;
+      color: rgba(245,239,230,0.5); letter-spacing: 0.04em;
+    }
+
+    /* ── Services ────────────────────────────────────── */
+    .service-tier {
+      border: 1px solid rgba(201,169,110,0.12);
+      position: relative; overflow: hidden;
+    }
+    .service-tier::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(201,169,110,0.04) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .service-tier.featured {
+      border-color: rgba(201,169,110,0.45);
+      background: linear-gradient(160deg, #1e1a15 0%, #1A1A1A 100%);
+    }
+    .tier-badge {
+      position: absolute; top: 28px; right: 28px;
+      font-size: 0.55rem; letter-spacing: 0.3em; text-transform: uppercase;
+      color: #0D0D0D; background: #C9A96E;
+      padding: 5px 14px;
+    }
+    .tier-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem; font-weight: 400; color: #E2C99A;
+      margin-bottom: 8px;
+    }
+    .tier-price {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.2rem; font-weight: 300; color: #C9A96E;
+      line-height: 1;
+    }
+    .tier-price sup { font-size: 1.4rem; vertical-align: super; }
+    .tier-item {
+      display: flex; align-items: flex-start; gap: 14px;
+      font-size: 0.75rem; letter-spacing: 0.06em;
+      color: rgba(245,239,230,0.6); padding: 10px 0;
+      border-bottom: 1px solid rgba(201,169,110,0.07);
+    }
+    .tier-item:last-child { border-bottom: none; }
+    .tier-item-check {
+      width: 14px; height: 14px; flex-shrink: 0;
+      border: 1px solid #C9A96E; margin-top: 1px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tier-item-check::after {
+      content: '✓'; font-size: 0.55rem; color: #C9A96E;
+    }
+
+    /* ── Gallery ─────────────────────────────────────── */
+    .gallery-item {
+      position: relative; overflow: hidden;
+      background: #1A1A1A;
+      cursor: none;
+    }
+    .gallery-item img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.75s cubic-bezier(0.16,1,0.3,1),
+                  filter 0.75s ease;
+      filter: grayscale(30%) brightness(0.85);
+    }
+    .gallery-item:hover img {
+      transform: scale(1.08);
+      filter: grayscale(0%) brightness(1);
+    }
+    .gallery-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(13,13,13,0.9) 0%, transparent 55%);
+      opacity: 0;
+      transition: opacity 0.4s ease;
+    }
+    .gallery-item:hover .gallery-overlay { opacity: 1; }
+    .gallery-caption {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 28px;
+      transform: translateY(12px); opacity: 0;
+      transition: transform 0.4s ease, opacity 0.4s ease;
+    }
+    .gallery-item:hover .gallery-caption { transform: translateY(0); opacity: 1; }
+
+    /* ── Stats ───────────────────────────────────────── */
+    .stat-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3.5rem, 6vw, 6rem);
+      font-weight: 300; color: #C9A96E; line-height: 1;
+    }
+
+    /* ── Booking Section ─────────────────────────────── */
+    #booking {
+      background: linear-gradient(160deg, #141008 0%, #0D0D0D 50%, #0e0c09 100%);
+      border-top: 1px solid rgba(201,169,110,0.15);
+    }
+
+    /* ── Testimonials ────────────────────────────────── */
+    .testimonial-card {
+      background: #1A1A1A;
+      border: 1px solid rgba(201,169,110,0.1);
+      padding: 48px 40px;
+    }
+    .testimonial-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem; font-weight: 300; font-style: italic;
+      line-height: 1.6; color: rgba(245,239,230,0.85);
+      margin-bottom: 32px;
+    }
+    .testimonial-stars { color: #C9A96E; letter-spacing: 3px; font-size: 0.8rem; margin-bottom: 20px; }
+
+    /* ── Footer ──────────────────────────────────────── */
+    footer {
+      border-top: 1px solid rgba(201,169,110,0.12);
+      background: #0A0A0A;
+    }
+
+    /* ── Horizontal scroll ticker ────────────────────── */
+    .ticker-track {
+      display: flex; align-items: center; gap: 64px;
+      animation: ticker 25s linear infinite;
+      white-space: nowrap;
+    }
+    @keyframes ticker {
+      0%   { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .ticker-item {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem; font-weight: 400; font-style: italic;
+      color: rgba(201,169,110,0.3); letter-spacing: 0.08em;
+    }
+    .ticker-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: rgba(201,169,110,0.3); flex-shrink: 0;
+    }
+
+    /* ── Fade In Up (scroll) ─────────────────────────── */
+    .reveal { opacity: 0; transform: translateY(36px); }
+
+    /* ── Parallax split ──────────────────────────────── */
+    .parallax-img {
+      transform: scale(1.15);
+    }
+
+    /* ── Mobile nav ──────────────────────────────────── */
+    #mobile-menu {
+      position: fixed; inset: 0; background: rgba(13,13,13,0.98);
+      backdrop-filter: blur(20px);
+      z-index: 490; display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      gap: 40px;
+    }
+    #mobile-menu.open { display: flex; }
+    #mobile-menu a {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.5rem; font-weight: 300;
+      color: rgba(245,239,230,0.75);
+      text-decoration: none; letter-spacing: 0.08em;
+      transition: color 0.3s;
+    }
+    #mobile-menu a:hover { color: #C9A96E; }
+
+    /* ── Responsive tweaks ───────────────────────────── */
+    @media (max-width: 768px) {
+      nav { padding: 20px 24px; }
+      nav.scrolled { padding: 14px 24px; }
+      .hero-content { padding: 0 24px 60px; }
+      .hero-title { font-size: clamp(3rem, 12vw, 5rem); }
+      .nav-links { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     CUSTOM CURSOR
+═══════════════════════════════════════════════════ -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- ═══════════════════════════════════════════════════
+     NAVIGATION
+═══════════════════════════════════════════════════ -->
+<nav id="navbar">
+  <a href="#" class="nav-logo">Axiom</a>
+
+  <div class="nav-links hidden md:flex items-center">
+    <a href="#experience">The Atelier</a>
+    <a href="#services">Services</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#testimonials">Clients</a>
+    <a href="#booking" class="ml-10 btn-magnetic text-xs py-3 px-7">
+      <span>Book Now</span>
+      <svg class="btn-arrow w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+    </a>
+  </div>
+
+  <!-- Hamburger (mobile) -->
+  <button id="menu-toggle" class="md:hidden flex flex-col gap-1.5 p-2" aria-label="Menu">
+    <span class="block w-6 h-px bg-bronze transition-all"></span>
+    <span class="block w-6 h-px bg-bronze transition-all"></span>
+    <span class="block w-4 h-px bg-bronze transition-all self-end"></span>
+  </button>
+</nav>
+
+<!-- Mobile Menu -->
+<div id="mobile-menu" role="dialog" aria-modal="true">
+  <button id="menu-close" class="absolute top-6 right-6 text-bronze text-3xl leading-none">&times;</button>
+  <a href="#experience" onclick="closeMobileMenu()">The Atelier</a>
+  <a href="#services"   onclick="closeMobileMenu()">Services</a>
+  <a href="#gallery"    onclick="closeMobileMenu()">Gallery</a>
+  <a href="#testimonials" onclick="closeMobileMenu()">Clients</a>
+  <a href="#booking"    onclick="closeMobileMenu()" class="text-bronze">Book Now</a>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     HERO
+═══════════════════════════════════════════════════ -->
+<section id="hero" class="noise">
+  <div id="hero-bg"></div>
+  <div id="hero-overlay"></div>
+
+  <!-- Scroll indicator -->
+  <div class="absolute right-12 bottom-20 z-10 flex flex-col items-center gap-3 hidden md:flex">
+    <span class="text-bronze text-xs tracking-widest" style="writing-mode:vertical-rl;letter-spacing:0.25em;font-size:0.55rem;">SCROLL</span>
+    <div class="w-px h-16 bg-gradient-to-b from-transparent to-bronze opacity-60"></div>
+  </div>
+
+  <div class="hero-content w-full">
+    <div class="hero-eyebrow line-mask">
+      <span class="line-inner">Est. 1987 &nbsp;&nbsp;·&nbsp;&nbsp; New York &amp; London</span>
+    </div>
+
+    <h1 class="hero-title">
+      <div class="line-mask"><span class="line-inner">The Art</span></div>
+      <div class="line-mask"><span class="line-inner">of <em>Refined</em></span></div>
+      <div class="line-mask"><span class="line-inner">Grooming.</span></div>
+    </h1>
+
+    <p class="hero-sub line-mask">
+      <span class="line-inner">Bespoke cuts &amp; rituals crafted for those<br>who settle for nothing less.</span>
+    </p>
+
+    <div class="flex flex-wrap gap-4 mt-10">
+      <a href="#booking" class="btn-magnetic">
+        <span>Reserve Your Session</span>
+        <svg class="btn-arrow w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+      </a>
+      <a href="#experience" class="btn-ghost">
+        <span>Discover More</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TICKER BAND
+═══════════════════════════════════════════════════ -->
+<div class="overflow-hidden py-5 border-y" style="border-color:rgba(201,169,110,0.12);">
+  <div class="ticker-track" id="ticker">
+    <!-- Items duplicated for seamless loop -->
+    <span class="ticker-item">Bespoke Tailored Cuts</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Hot Towel Ritual</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Master Artistry</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Single-Malt Service</span><span class="ticker-dot"></span>
+    <span class="ticker-item">The Grooming Atelier</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Private Members</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Bespoke Tailored Cuts</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Hot Towel Ritual</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Master Artistry</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Single-Malt Service</span><span class="ticker-dot"></span>
+    <span class="ticker-item">The Grooming Atelier</span><span class="ticker-dot"></span>
+    <span class="ticker-item">Private Members</span><span class="ticker-dot"></span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     THE EXPERIENCE
+═══════════════════════════════════════════════════ -->
+<section id="experience" class="py-32 px-6 md:px-16 lg:px-24">
+  <div class="max-w-7xl mx-auto">
+
+    <!-- Header -->
+    <div class="grid md:grid-cols-2 gap-16 mb-24 items-end">
+      <div>
+        <p class="section-label reveal mb-6">The Atelier</p>
+        <h2 class="section-heading reveal">
+          Where Craft<br>Meets <em>Ceremony</em>
+        </h2>
+      </div>
+      <div class="reveal">
+        <p class="text-parchment/50 text-sm leading-loose tracking-wide">
+          Step beyond the ordinary. AXIOM is not a barber shop — it is a private atelier where every appointment is a curated ritual. Leather-bound chairs, hand-selected spirits, and the meditative precision of our master barbers converge to create an experience that transcends the cut itself.
+        </p>
+        <div class="mt-8">
+          <a href="#booking" class="btn-ghost">Arrange a Visit</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature image + quote -->
+    <div class="grid md:grid-cols-5 gap-6 mb-16">
+      <div class="md:col-span-3 relative overflow-hidden" style="height:520px;">
+        <img
+          src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=1200&q=85"
+          alt="The Axiom interior"
+          class="w-full h-full object-cover parallax-img reveal"
+        />
+        <div class="absolute inset-0 bg-gradient-to-tr from-obsidian/60 to-transparent"></div>
+        <div class="absolute bottom-8 left-8">
+          <span class="text-bronze text-xs tracking-widest uppercase" style="letter-spacing:0.3em;">New York Flagship</span>
+        </div>
+      </div>
+      <div class="md:col-span-2 flex flex-col gap-6">
+        <div class="relative overflow-hidden flex-1" style="min-height:248px;">
+          <img
+            src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=800&q=85"
+            alt="Barber tools"
+            class="w-full h-full object-cover reveal"
+            style="transition-delay:0.1s"
+          />
+          <div class="absolute inset-0 bg-obsidian/30"></div>
+        </div>
+        <div class="experience-card reveal" style="transition-delay:0.2s">
+          <p class="font-serif text-xl italic text-parchment/80 leading-relaxed mb-4">
+            "Perfection is not a destination. It is the standard we begin from."
+          </p>
+          <span class="text-bronze text-xs tracking-widest">— A. Marchetti, Founder</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Experience cards -->
+    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-px" style="background:rgba(201,169,110,0.08);">
+      <div class="experience-card reveal" style="transition-delay:0s">
+        <div class="exp-number">01</div>
+        <h3 class="exp-title">The Chair</h3>
+        <p class="exp-desc">Hand-stitched Rolls-Royce grade leather. Hydraulic precision. Your throne for the duration.</p>
+      </div>
+      <div class="experience-card reveal" style="transition-delay:0.1s">
+        <div class="exp-number">02</div>
+        <h3 class="exp-title">The Ritual</h3>
+        <p class="exp-desc">Hot eucalyptus towels, pre-shave oil, and a straight-razor finish that closes every pore.</p>
+      </div>
+      <div class="experience-card reveal" style="transition-delay:0.2s">
+        <div class="exp-number">03</div>
+        <h3 class="exp-title">The Spirits</h3>
+        <p class="exp-desc">Complimentary single malt, aged bourbon, or a hand-crafted non-alcoholic aperitif.</p>
+      </div>
+      <div class="experience-card reveal" style="transition-delay:0.3s">
+        <div class="exp-number">04</div>
+        <h3 class="exp-title">The Silence</h3>
+        <p class="exp-desc">Curated acoustics, bespoke fragrance, and a discretion policy respected by heads of state.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     STATS BAND
+═══════════════════════════════════════════════════ -->
+<div class="py-20 border-y" style="border-color:rgba(201,169,110,0.1); background:#111;">
+  <div class="max-w-5xl mx-auto px-8 grid grid-cols-2 md:grid-cols-4 gap-10 text-center">
+    <div class="reveal">
+      <div class="stat-number" data-target="36">0</div>
+      <p class="text-parchment/40 text-xs tracking-widest uppercase mt-3">Years of Mastery</p>
+    </div>
+    <div class="reveal" style="transition-delay:0.1s">
+      <div class="stat-number" data-target="2">0</div>
+      <p class="text-parchment/40 text-xs tracking-widest uppercase mt-3">Global Ateliers</p>
+    </div>
+    <div class="reveal" style="transition-delay:0.2s">
+      <div class="stat-number" data-target="12">0</div>
+      <p class="text-parchment/40 text-xs tracking-widest uppercase mt-3">Master Barbers</p>
+    </div>
+    <div class="reveal" style="transition-delay:0.3s">
+      <div class="stat-number" data-target="4800">0</div>
+      <p class="text-parchment/40 text-xs tracking-widest uppercase mt-3">Discerning Clients</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SERVICES / PRICING
+═══════════════════════════════════════════════════ -->
+<section id="services" class="py-32 px-6 md:px-16 lg:px-24">
+  <div class="max-w-7xl mx-auto">
+
+    <div class="text-center mb-20">
+      <p class="section-label reveal mb-6 justify-center">Services &amp; Pricing</p>
+      <h2 class="section-heading reveal">The Axiom <em>Collection</em></h2>
+      <p class="text-parchment/40 text-sm tracking-wide mt-6 reveal max-w-lg mx-auto">All services include complimentary spirits, hot towel preparation, and premium aftercare.</p>
+    </div>
+
+    <div class="ornamental-divider reveal mb-16">✦</div>
+
+    <!-- Tiers -->
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <!-- Tier 1 -->
+      <div class="service-tier p-10 reveal">
+        <p class="text-bronze text-xs tracking-widest uppercase mb-6">The Standard</p>
+        <div class="tier-name">The Gentleman</div>
+        <div class="tier-price mb-2"><sup>$</sup>85</div>
+        <p class="text-parchment/35 text-xs tracking-wide mb-10">45 minutes</p>
+        <div class="space-y-0">
+          <div class="tier-item"><div class="tier-item-check"></div>Master Cut &amp; Style</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Towel Warm Prep</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Beard Line &amp; Shape</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Complimentary Drink</div>
+          <div class="tier-item opacity-30"><div class="tier-item-check" style="border-color:rgba(201,169,110,0.2)"></div>Scalp Treatment</div>
+          <div class="tier-item opacity-30"><div class="tier-item-check" style="border-color:rgba(201,169,110,0.2)"></div>Straight Razor Finish</div>
+        </div>
+        <a href="#booking" class="btn-ghost mt-10 w-full justify-center">Select</a>
+      </div>
+
+      <!-- Tier 2 — Featured -->
+      <div class="service-tier featured p-10 reveal" style="transition-delay:0.15s">
+        <div class="tier-badge">Most Sought</div>
+        <p class="text-bronze text-xs tracking-widest uppercase mb-6">The Signature</p>
+        <div class="tier-name">The Atelier</div>
+        <div class="tier-price mb-2"><sup>$</sup>160</div>
+        <p class="text-parchment/35 text-xs tracking-wide mb-10">75 minutes</p>
+        <div class="space-y-0">
+          <div class="tier-item"><div class="tier-item-check"></div>Bespoke Cut &amp; Consultation</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Hot Towel Eucalyptus Ritual</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Full Beard Sculpt</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Single Malt or Craft Cocktail</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Revitalising Scalp Massage</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Straight Razor Neck Finish</div>
+        </div>
+        <a href="#booking" class="btn-magnetic mt-10 w-full justify-center">
+          <span>Select Signature</span>
+          <svg class="btn-arrow w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        </a>
+      </div>
+
+      <!-- Tier 3 -->
+      <div class="service-tier p-10 reveal" style="transition-delay:0.3s">
+        <p class="text-bronze text-xs tracking-widest uppercase mb-6">The Prestige</p>
+        <div class="tier-name">The Sovereign</div>
+        <div class="tier-price mb-2"><sup>$</sup>295</div>
+        <p class="text-parchment/35 text-xs tracking-wide mb-10">120 minutes · Private Suite</p>
+        <div class="space-y-0">
+          <div class="tier-item"><div class="tier-item-check"></div>Private Suite &amp; Stylist</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Full Grooming Ritual</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Full Beard Architecture</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Reserve Spirits &amp; Cigars</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Facial &amp; Skin Treatment</div>
+          <div class="tier-item"><div class="tier-item-check"></div>Bespoke Fragrance Consultation</div>
+        </div>
+        <a href="#booking" class="btn-ghost mt-10 w-full justify-center">Enquire</a>
+      </div>
+
+    </div>
+
+    <!-- Add-ons note -->
+    <p class="text-center text-parchment/25 text-xs tracking-widest mt-12 reveal">
+      Corporate memberships &amp; private events available — <a href="#booking" class="text-bronze hover:text-bronzeLight transition-colors">speak with us</a>
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     GALLERY
+═══════════════════════════════════════════════════ -->
+<section id="gallery" class="py-32 px-6 md:px-16 lg:px-24" style="background:#0f0f0f">
+  <div class="max-w-7xl mx-auto">
+
+    <div class="flex items-end justify-between mb-16">
+      <div>
+        <p class="section-label reveal mb-6">The Portfolio</p>
+        <h2 class="section-heading reveal">Artistry <em>Documented</em></h2>
+      </div>
+      <a href="#booking" class="btn-ghost hidden md:inline-flex reveal">View Full Gallery</a>
+    </div>
+
+    <!-- Grid -->
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+
+      <div class="gallery-item reveal" style="height:380px">
+        <img src="https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=700&q=85" alt="Precision cut" loading="lazy" />
+        <div class="gallery-overlay"></div>
+        <div class="gallery-caption">
+          <p class="text-bronze text-xs tracking-widest uppercase">Precision Cut</p>
+          <p class="text-parchment/60 text-xs mt-1">New York Atelier</p>
+        </div>
+      </div>
+
+      <div class="gallery-item md:row-span-2 reveal" style="height:100%; min-height:380px" style="transition-delay:0.1s">
+        <img src="https://images.unsplash.com/photo-1622288432450-277d0fef5ed6?w=700&q=85" alt="Luxury interior" loading="lazy" />
+        <div class="gallery-overlay"></div>
+        <div class="gallery-caption">
+          <p class="text-bronze text-xs tracking-widest uppercase">The Chair</p>
+          <p class="text-parchment/60 text-xs mt-1">London Suite</p>
+        </div>
+      </div>
+
+      <div class="gallery-item reveal" style="height:380px" style="transition-delay:0.2s">
+        <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=700&q=85" alt="Beard grooming" loading="lazy" />
+        <div class="gallery-overlay"></div>
+        <div class="gallery-caption">
+          <p class="text-bronze text-xs tracking-widest uppercase">Beard Architecture</p>
+          <p class="text-parchment/60 text-xs mt-1">The Sovereign Service</p>
+        </div>
+      </div>
+
+      <div class="gallery-item reveal" style="height:280px" style="transition-delay:0.1s">
+        <img src="https://images.unsplash.com/photo-1593702288056-f9454b7f82d7?w=700&q=85" alt="Barber tools" loading="lazy" />
+        <div class="gallery-overlay"></div>
+        <div class="gallery-caption">
+          <p class="text-bronze text-xs tracking-widest uppercase">The Tools</p>
+          <p class="text-parchment/60 text-xs mt-1">Hand-forged Steel</p>
+        </div>
+      </div>
+
+      <div class="gallery-item reveal" style="height:280px" style="transition-delay:0.2s">
+        <img src="https://images.unsplash.com/photo-1560066984-138dadb4c035?w=700&q=85" alt="Hot towel service" loading="lazy" />
+        <div class="gallery-overlay"></div>
+        <div class="gallery-caption">
+          <p class="text-bronze text-xs tracking-widest uppercase">The Ritual</p>
+          <p class="text-parchment/60 text-xs mt-1">Hot Towel Service</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TESTIMONIALS
+═══════════════════════════════════════════════════ -->
+<section id="testimonials" class="py-32 px-6 md:px-16 lg:px-24">
+  <div class="max-w-7xl mx-auto">
+
+    <div class="text-center mb-20">
+      <p class="section-label reveal mb-6 justify-center">Client Words</p>
+      <h2 class="section-heading reveal">Voiced by <em>Those Who Know</em></h2>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-6">
+
+      <div class="testimonial-card reveal">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"The only place I trust before a board meeting. AXIOM doesn't cut hair — they sculpt confidence."</p>
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 rounded-full overflow-hidden bg-carbon">
+            <img src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=80&q=75" alt="Client" class="w-full h-full object-cover" />
+          </div>
+          <div>
+            <p class="text-parchment/80 text-sm font-medium tracking-wide">James Whitmore</p>
+            <p class="text-parchment/35 text-xs tracking-widest">Managing Director, London</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card reveal" style="transition-delay:0.15s">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"I've sat in chairs from Tokyo to Milan. The Sovereign package at AXIOM remains incomparable."</p>
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 rounded-full overflow-hidden bg-carbon">
+            <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=80&q=75" alt="Client" class="w-full h-full object-cover" />
+          </div>
+          <div>
+            <p class="text-parchment/80 text-sm font-medium tracking-wide">Marcus Chen</p>
+            <p class="text-parchment/35 text-xs tracking-widest">Private Equity, New York</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="testimonial-card reveal" style="transition-delay:0.3s">
+        <div class="testimonial-stars">★★★★★</div>
+        <p class="testimonial-text">"The discretion and craft are unmatched. My Sunday ritual for seven years running."</p>
+        <div class="flex items-center gap-4">
+          <div class="w-10 h-10 rounded-full overflow-hidden bg-carbon">
+            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=80&q=75" alt="Client" class="w-full h-full object-cover" />
+          </div>
+          <div>
+            <p class="text-parchment/80 text-sm font-medium tracking-wide">Edward Fallon</p>
+            <p class="text-parchment/35 text-xs tracking-widest">Film Director, Los Angeles</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     BOOKING / CTA
+═══════════════════════════════════════════════════ -->
+<section id="booking" class="relative py-32 px-6 md:px-16 lg:px-24 overflow-hidden noise">
+  <div style="background:#0e0b07;position:absolute;inset:0;"></div>
+
+  <!-- Decorative lines -->
+  <div class="absolute inset-0 pointer-events-none" style="background:repeating-linear-gradient(90deg,rgba(201,169,110,0.015) 0px,rgba(201,169,110,0.015) 1px,transparent 1px,transparent 80px);"></div>
+
+  <div class="relative z-10 max-w-4xl mx-auto text-center">
+    <p class="section-label reveal mb-8 justify-center">Reserve Your Place</p>
+
+    <h2 class="reveal" style="font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,7vw,6.5rem);font-weight:300;line-height:1.0;color:#F5EFE6;">
+      Begin the<br><em style="color:#C9A96E;font-style:italic;">Ritual</em>
+    </h2>
+
+    <div class="gold-rule my-10 reveal"></div>
+
+    <p class="text-parchment/40 text-sm tracking-wide leading-loose mb-14 reveal max-w-xl mx-auto">
+      Appointments are limited to ensure unhurried, undivided mastery.<br>
+      We recommend booking no fewer than 48 hours in advance.
+    </p>
+
+    <!-- Booking form card -->
+    <div class="reveal bg-charcoal border p-10 md:p-14 text-left" style="border-color:rgba(201,169,110,0.2);">
+      <div class="grid md:grid-cols-2 gap-6 mb-6">
+
+        <div>
+          <label class="text-bronze text-xs tracking-widest uppercase block mb-3">Full Name</label>
+          <input type="text" placeholder="Alexander Stone"
+            class="w-full bg-transparent border border-bronze/20 text-parchment/80 text-sm px-5 py-4 focus:outline-none focus:border-bronze/60 transition-colors placeholder-parchment/20"
+            style="font-family:'Montserrat',sans-serif;"
+          />
+        </div>
+
+        <div>
+          <label class="text-bronze text-xs tracking-widest uppercase block mb-3">Email Address</label>
+          <input type="email" placeholder="a.stone@domain.com"
+            class="w-full bg-transparent border border-bronze/20 text-parchment/80 text-sm px-5 py-4 focus:outline-none focus:border-bronze/60 transition-colors placeholder-parchment/20"
+            style="font-family:'Montserrat',sans-serif;"
+          />
+        </div>
+
+        <div>
+          <label class="text-bronze text-xs tracking-widest uppercase block mb-3">Preferred Location</label>
+          <select class="w-full bg-charcoal border border-bronze/20 text-parchment/60 text-sm px-5 py-4 focus:outline-none focus:border-bronze/60 transition-colors appearance-none"
+            style="font-family:'Montserrat',sans-serif;">
+            <option value="">Select Atelier</option>
+            <option>New York — Midtown</option>
+            <option>London — Mayfair</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="text-bronze text-xs tracking-widest uppercase block mb-3">Service</label>
+          <select class="w-full bg-charcoal border border-bronze/20 text-parchment/60 text-sm px-5 py-4 focus:outline-none focus:border-bronze/60 transition-colors appearance-none"
+            style="font-family:'Montserrat',sans-serif;">
+            <option value="">Select Service</option>
+            <option>The Gentleman — $85</option>
+            <option>The Atelier — $160</option>
+            <option>The Sovereign — $295</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div class="mb-8">
+        <label class="text-bronze text-xs tracking-widest uppercase block mb-3">Preferred Date &amp; Time</label>
+        <input type="datetime-local"
+          class="w-full bg-transparent border border-bronze/20 text-parchment/60 text-sm px-5 py-4 focus:outline-none focus:border-bronze/60 transition-colors"
+          style="font-family:'Montserrat',sans-serif; color-scheme:dark;"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-6">
+        <p class="text-parchment/25 text-xs tracking-wide max-w-xs">
+          Confirmation within 2 hours. 24-hour cancellation policy applies.
+        </p>
+        <button class="btn-magnetic">
+          <span>Confirm Reservation</span>
+          <svg class="btn-arrow w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Alternative contact -->
+    <p class="text-parchment/25 text-xs tracking-widest mt-10 reveal">
+      Prefer to call? &nbsp;
+      <a href="tel:+12125550189" class="text-bronze hover:text-bronzeLight transition-colors">+1 (212) 555 0189</a>
+      &nbsp; · &nbsp;
+      <a href="tel:+442071234567" class="text-bronze hover:text-bronzeLight transition-colors">+44 (0)20 7123 4567</a>
+    </p>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════ -->
+<footer class="py-16 px-6 md:px-16 lg:px-24">
+  <div class="max-w-7xl mx-auto">
+
+    <div class="grid md:grid-cols-4 gap-12 mb-16">
+
+      <!-- Brand -->
+      <div class="md:col-span-2">
+        <div class="nav-logo text-3xl mb-6">Axiom</div>
+        <p class="text-parchment/35 text-xs leading-loose tracking-wide max-w-xs">
+          The Grooming Atelier for those who understand that refinement is not an indulgence — it is a discipline.
+        </p>
+        <!-- Social links -->
+        <div class="flex gap-5 mt-8">
+          <a href="#" class="w-9 h-9 border border-bronze/20 flex items-center justify-center text-bronze/50 hover:border-bronze/60 hover:text-bronze transition-colors text-xs">IG</a>
+          <a href="#" class="w-9 h-9 border border-bronze/20 flex items-center justify-center text-bronze/50 hover:border-bronze/60 hover:text-bronze transition-colors text-xs">LI</a>
+          <a href="#" class="w-9 h-9 border border-bronze/20 flex items-center justify-center text-bronze/50 hover:border-bronze/60 hover:text-bronze transition-colors text-xs">TW</a>
+        </div>
+      </div>
+
+      <!-- Locations -->
+      <div>
+        <p class="text-bronze text-xs tracking-widest uppercase mb-6">Ateliers</p>
+        <div class="space-y-5 text-parchment/40 text-xs leading-loose tracking-wide">
+          <div>
+            <p class="text-parchment/60 mb-1">New York</p>
+            <p>432 Park Avenue, Suite 14<br>New York, NY 10022</p>
+          </div>
+          <div>
+            <p class="text-parchment/60 mb-1">London</p>
+            <p>17 Mount Street<br>Mayfair, London W1K 3SB</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hours -->
+      <div>
+        <p class="text-bronze text-xs tracking-widest uppercase mb-6">Hours</p>
+        <div class="space-y-2 text-parchment/40 text-xs tracking-wide leading-loose">
+          <p><span class="text-parchment/55">Mon – Fri</span> &nbsp; 8:00 – 20:00</p>
+          <p><span class="text-parchment/55">Saturday</span> &nbsp; 9:00 – 18:00</p>
+          <p><span class="text-parchment/55">Sunday</span> &nbsp; By appointment</p>
+        </div>
+        <a href="mailto:reservations@axiom.com" class="block mt-8 text-bronze/60 text-xs tracking-widest hover:text-bronze transition-colors">
+          reservations@axiom.com
+        </a>
+      </div>
+
+    </div>
+
+    <div class="border-t pt-8 flex flex-wrap items-center justify-between gap-4" style="border-color:rgba(201,169,110,0.1)">
+      <p class="text-parchment/20 text-xs tracking-widest">© 2024 AXIOM Grooming Atelier. All rights reserved.</p>
+      <div class="flex gap-8">
+        <a href="#" class="text-parchment/20 text-xs tracking-widest hover:text-bronze/60 transition-colors">Privacy</a>
+        <a href="#" class="text-parchment/20 text-xs tracking-widest hover:text-bronze/60 transition-colors">Terms</a>
+        <a href="#" class="text-parchment/20 text-xs tracking-widest hover:text-bronze/60 transition-colors">Membership</a>
+      </div>
+    </div>
+
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════════════════════ -->
+<script>
+/* ── 1. Custom Cursor ───────────────────────────── */
+const dot  = document.getElementById('cursor-dot');
+const ring = document.getElementById('cursor-ring');
+let mouseX = 0, mouseY = 0;
+let ringX  = 0, ringY  = 0;
+
+document.addEventListener('mousemove', e => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  dot.style.left = mouseX + 'px';
+  dot.style.top  = mouseY + 'px';
+});
+
+// Smooth ring follow
+(function animateRing() {
+  ringX += (mouseX - ringX) * 0.12;
+  ringY += (mouseY - ringY) * 0.12;
+  ring.style.left = ringX + 'px';
+  ring.style.top  = ringY + 'px';
+  requestAnimationFrame(animateRing);
+})();
+
+
+/* ── 2. Navbar scroll state ─────────────────────── */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => {
+  navbar.classList.toggle('scrolled', window.scrollY > 60);
+}, { passive: true });
+
+
+/* ── 3. Mobile menu ─────────────────────────────── */
+const menuToggle = document.getElementById('menu-toggle');
+const mobileMenu = document.getElementById('mobile-menu');
+const menuClose  = document.getElementById('menu-close');
+
+menuToggle.addEventListener('click', () => mobileMenu.classList.add('open'));
+menuClose.addEventListener('click', () => mobileMenu.classList.remove('open'));
+function closeMobileMenu() { mobileMenu.classList.remove('open'); }
+
+
+/* ── 4. GSAP: Hero cinematic reveal ─────────────── */
+gsap.registerPlugin(ScrollTrigger);
+
+// Hero background zoom-out on load
+gsap.to('#hero-bg', {
+  scale: 1, duration: 2.2, ease: 'power3.out'
+});
+
+// Hero text line reveals
+gsap.to('.line-inner', {
+  y: 0,
+  duration: 1.1,
+  ease: 'power4.out',
+  stagger: 0.12,
+  delay: 0.3
+});
+
+
+/* ── 5. GSAP: ScrollTrigger reveal ──────────────── */
+gsap.utils.toArray('.reveal').forEach(el => {
+  const delay = parseFloat(el.style.transitionDelay) || 0;
+  gsap.fromTo(el,
+    { opacity: 0, y: 38 },
+    {
+      opacity: 1, y: 0,
+      duration: 1.0,
+      ease: 'power3.out',
+      delay,
+      scrollTrigger: {
+        trigger: el,
+        start: 'top 88%',
+        toggleActions: 'play none none none'
+      }
+    }
+  );
+});
+
+
+/* ── 6. GSAP: Parallax on experience image ───────── */
+gsap.utils.toArray('.parallax-img').forEach(img => {
+  gsap.to(img, {
+    y: -60,
+    ease: 'none',
+    scrollTrigger: {
+      trigger: img,
+      start: 'top bottom',
+      end: 'bottom top',
+      scrub: true
+    }
+  });
+});
+
+
+/* ── 7. Counter animation ────────────────────────── */
+gsap.utils.toArray('[data-target]').forEach(el => {
+  const target = parseInt(el.dataset.target, 10);
+  const suffix = target >= 1000 ? '+' : '';
+  ScrollTrigger.create({
+    trigger: el,
+    start: 'top 85%',
+    once: true,
+    onEnter: () => {
+      gsap.fromTo(el,
+        { innerText: 0 },
+        {
+          innerText: target,
+          duration: 1.8,
+          ease: 'power2.out',
+          snap: { innerText: 1 },
+          onUpdate() {
+            el.innerText = Math.round(parseFloat(el.innerText)).toLocaleString() + suffix;
+          }
+        }
+      );
+    }
+  });
+});
+
+
+/* ── 8. Magnetic button effect ───────────────────── */
+document.querySelectorAll('.btn-magnetic').forEach(btn => {
+  btn.addEventListener('mousemove', e => {
+    const rect = btn.getBoundingClientRect();
+    const x = e.clientX - rect.left - rect.width  / 2;
+    const y = e.clientY - rect.top  - rect.height / 2;
+    gsap.to(btn, {
+      x: x * 0.22,
+      y: y * 0.22,
+      duration: 0.5,
+      ease: 'power2.out'
+    });
+  });
+  btn.addEventListener('mouseleave', () => {
+    gsap.to(btn, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1,0.4)' });
+  });
+});
+
+
+/* ── 9. Hero parallax on scroll ─────────────────── */
+gsap.to('#hero-bg', {
+  y: 120,
+  ease: 'none',
+  scrollTrigger: {
+    trigger: '#hero',
+    start: 'top top',
+    end: 'bottom top',
+    scrub: true
+  }
+});
+
+</script>
+
+</body>
+</html>
